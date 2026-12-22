@@ -1,0 +1,8 @@
+.workbuddy/
+apk-build/classes/
+apk-build/gen/
+apk-build/out/
+*.idsig
+1.jpg
+2.jpg
+3.jpg
