@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(true);
+        s.setTextZoom(100);
         web.setWebViewClient(new WebViewClient());
         web.addJavascriptInterface(new ThemeBridge(), "DaobanBridge");
 
