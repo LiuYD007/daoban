@@ -23,6 +23,8 @@
 
 安装 `倒爷日常-v1.0.apk` 即可。首次打开需要先在「设置 → 配置管理」里新建一套配置。
 
+也可以从 [GitHub Release](https://github.com/LiuYD007/daoban/releases/tag/v1.0) 下载安装包（仓库为私有，需登录 GitHub）。
+
 ### 浏览器
 
 双击打开 `shift-assistant.html`，或放到任意静态服务器上访问。数据保存在浏览器 `localStorage`，不上传服务器。
