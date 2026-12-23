@@ -13,6 +13,12 @@
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="true">
 
+        <provider
+            android:name=".ShareProvider"
+            android:authorities="com.daobanorz.fileprovider"
+            android:exported="true"
+            android:grantUriPermissions="true"/>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

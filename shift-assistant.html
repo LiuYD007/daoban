@@ -821,7 +821,7 @@ function renderHol(body,c){
 function shareDialog(){
   if(!S.configs.length)return toast('没有可分享的配置');
   openSheet('<div class="sh-hd"><h3>选择要分享的配置</h3><button class="sh-close" onclick="closeSheet()">×</button></div>'+
-    '<div class="hint">「发送文件」调起手机系统分享，可直接发到微信/QQ，电脑则下载 JSON 文件。「复制文本」复制配置 JSON，对方在本 App 粘贴导入即可。</div>'+
+    '<div class="hint">「发送文件」直接调起系统分享面板，可发到微信/QQ，无需下载。「复制文本」复制配置 JSON，对方在本 App 粘贴导入即可。</div>'+
     S.configs.map((c,i)=>'<div class="sh-row" style="flex-wrap:wrap"><span class="g">'+esc(c.name||'未命名配置')+'</span><span class="s">'+(c.slots||[]).length+'天 · '+(c.groups||[]).length+'组</span>'+
       '<span style="flex:0 0 100%;display:flex;gap:8px;margin-top:8px"><button class="btn" data-share="'+i+'" style="flex:1">发送文件</button><button class="btn ghost" data-copy="'+i+'" style="flex:1">复制文本</button></span></div>').join(''));
   $('sheet').querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>doShare(S.configs[+b.dataset.share]));
@@ -846,9 +846,14 @@ function sharePayload(c){
 }
 function shareFileName(c){return (c.name||'排班配置').replace(/[\\/:*?"<>|]/g,'_')+'.json'}
 function doShare(c){
-  const text=sharePayload(c),file=new File([text],shareFileName(c),{type:'application/json'});
+  const text=sharePayload(c),name=shareFileName(c);
   closeSheet();
-  // 手机：优先调起系统分享面板（微信/QQ等），直接把配置文件发出去
+  // App 内：走原生分享面板，直接把配置文件发到微信/QQ，无需下载和文件权限
+  if(window.DaobanBridge&&window.DaobanBridge.shareConfig){
+    try{window.DaobanBridge.shareConfig(text,name);return}catch(e){}
+  }
+  // 浏览器：优先 Web Share API，不支持则下载 JSON 文件
+  const file=new File([text],name,{type:'application/json'});
   if(navigator.share&&navigator.canShare){
     try{
       if(navigator.canShare({files:[file]})){
@@ -857,7 +862,6 @@ function doShare(c){
         return;
       }
     }catch(e){}
-    // 不支持文件分享时，尝试分享文本
     try{
       if(navigator.canShare({title:'x',text:'x'})){
         navigator.share({title:'排班配置 · '+(c.name||'配置'),text:text})
