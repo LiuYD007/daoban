@@ -27,7 +27,7 @@
 
 安装 `倒班de日子-v1.0.apk` 即可。首次打开需要先在「设置 → 配置管理」里新建一套配置。
 
-也可以从 [GitHub Release](https://github.com/LiuYD007/daoban/releases/tag/v1.0) 下载安装包（仓库为私有，需登录 GitHub）。
+也可以从 [GitHub Release](https://github.com/LiuYD007/daoban/releases/tag/v1.0) 下载安装包。
 
 ### 浏览器
 
@@ -111,7 +111,3 @@
 - 农历和节气由本地算法计算，范围 1900–2100
 - 联网更新节假日使用 `nager.at` 公开接口；失败时自动使用内置数据
 - App 内网络读取与文件分享均通过应用私有缓存中转，不需要存储权限
-
-## 许可
-
-个人项目，自用为主。
