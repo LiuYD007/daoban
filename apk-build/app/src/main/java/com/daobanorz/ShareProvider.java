@@ -22,7 +22,8 @@ public class ShareProvider extends ContentProvider {
 
     @Override
     public String getType(Uri uri) {
-        return "application/json";
+        String name = uri.getLastPathSegment();
+        return name != null && name.toLowerCase().endsWith(".csv") ? "text/csv" : "application/json";
     }
 
     @Override
@@ -43,7 +44,7 @@ public class ShareProvider extends ContentProvider {
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         String name = uri.getLastPathSegment();
-        if (name == null || !name.matches("[A-Za-z0-9._\\-\\u4e00-\\u9fa5]+\\.json")) {
+        if (name == null || !name.matches("[A-Za-z0-9._\\-\\u4e00-\\u9fa5]+\\.(json|csv)")) {
             throw new FileNotFoundException("Invalid file name");
         }
         File dir = new File(getContext().getCacheDir(), "share");

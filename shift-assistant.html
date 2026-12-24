@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1976d2">
-<title>排班日历</title>
+<title>倒班de日子</title>
 <style>
 :root{
   --blue:#1e88e5;--blue-d:#1565c0;--blue-l:#e3f2fd;--g1:#1976d2;--g2:#1e88e5;
@@ -194,7 +194,7 @@ nav button.active{color:var(--blue)}
 <body>
 <div id="app">
   <header>
-    <div class="hd-top"><div class="hd-title">排班日历</div></div>
+    <div class="hd-top"><div class="hd-title">倒班de日子</div></div>
     <div class="months" id="months">
       <div class="mon-nav"><button class="arw" id="prev-m">‹</button><button class="m-title" id="m-title">2026年12月 ▾</button><button class="arw" id="next-m">›</button></div>
       <button class="today-btn" id="btn-today">本月</button>
@@ -563,6 +563,7 @@ function renderSet(){
   if(setView==='configs'){renderConfigs(box);return}
   if(setView==='hol'){renderHolPage(box);return}
   if(setView==='theme'){renderTheme(box);return}
+  if(setView==='export'){renderExport(box);return}
   if(setView==='about'){renderAbout(box);return}
   if(setView==='edit'){
     if(!editingConfig){setView='configs';renderConfigs(box);return}
@@ -572,6 +573,7 @@ function renderSet(){
 function renderHub(box){
   box.innerHTML='<div class="card">'+
     '<div class="menu-row" data-go="configs"><div class="ml">配置管理<small>新建、切换、分享、导入轮班配置</small></div><span class="arr">›</span></div>'+
+    '<div class="menu-row" data-go="export"><div class="ml">导出排班表<small>按年月导出 CSV 表格，Excel/WPS 可打开</small></div><span class="arr">›</span></div>'+
     '<div class="menu-row" data-go="hol"><div class="ml">节假日更新<small>联网更新、清除节假日标记</small></div><span class="arr">›</span></div>'+
     '<div class="menu-row" data-go="theme"><div class="ml">主题颜色<small>更换应用配色</small></div><span class="arr">›</span></div>'+
     '<div class="menu-row" data-go="about"><div class="ml">版本信息<small>关于本应用</small></div><span class="arr">›</span></div>'+
@@ -639,9 +641,74 @@ function renderTheme(box){
 }
 function renderAbout(box){
   box.innerHTML='<div class="card"><div class="sec-title"><button class="back" id="bk-hub3">‹ 设置</button><span>版本信息</span></div>'+
-    '<div style="text-align:center;padding:18px 0 8px"><div style="font-size:22px;font-weight:700;color:var(--blue)">排班日历</div><div style="font-size:12px;color:var(--sub);margin-top:6px">版本 v1.0</div></div>'+
-    '<div class="hint" style="text-align:center">多配置轮班管理 · 农历节气 · 法定节假日标记<br>数据仅保存在本机浏览器，不会上传</div></div>';
+    '<div style="text-align:center;padding:18px 0 8px"><div style="font-size:22px;font-weight:700;color:var(--blue)">倒班de日子</div><div style="font-size:12px;color:var(--sub);margin-top:6px">版本 v1.0</div></div>'+
+    '<div class="hint" style="text-align:center">多配置轮班管理 · 农历节气 · 法定节假日标记<br>数据仅保存在本机，不会上传</div></div>';
   $('bk-hub3').onclick=()=>{setView='hub';renderSet()};
+}
+/* ============ 导出排班表 CSV ============ */
+let expY=new Date().getFullYear(),expM=new Date().getMonth();
+function renderExport(box){
+  const c=cfg();
+  if(!c){box.innerHTML='<div class="card"><div class="empty"><div class="big">▦</div><div>请先新建配置</div></div></div>';return}
+  const days=new Date(expY,expM+1,0).getDate();
+  const mine=c.groups.filter(g=>g.mine);
+  box.innerHTML='<div class="card"><div class="sec-title"><button class="back" id="bk-exp">‹ 设置</button><span>导出排班表</span></div>'+
+    '<div class="hint">第一格为所选年月（'+expY+'年'+(expM+1)+'月），横向 1 至 '+days+' 日；每个班组一行，每列对应当天班次。导出 .csv 文件，Excel / WPS 可直接打开。</div>'+
+    '<div class="field" style="margin-top:12px"><label>选择年月</label><button class="gpick" id="exp-mon" style="width:100%;text-align:left;padding:10px 12px">'+expY+' 年 '+(expM+1)+' 月（'+days+' 天） ▾</button></div>'+
+    '<div class="field" style="margin-top:12px"><label>导出范围</label>'+
+      '<div class="row" style="gap:8px"><button class="btn" id="exp-all" style="flex:1">全部班组（'+c.groups.length+'）</button><button class="btn ghost" id="exp-mine" style="flex:1">仅我的班组（'+(mine.length||1)+'）</button></div></div>'+
+    '<div class="hint" style="margin-top:8px">「仅我的班组」导出标星的班组；若未标星则导出第一个班组。</div>'+
+    '</div>';
+  $('bk-exp').onclick=()=>{setView='hub';renderSet()};
+  $('exp-mon').onclick=()=>{
+    let y=expY;
+    const draw=()=>{
+      openSheet('<div class="sh-hd"><h3>选择导出年月</h3><button class="sh-close" onclick="closeSheet()">×</button></div>'+
+        '<div class="year-pick"><button class="btn ghost sm" id="epy">‹</button><b>'+y+' 年</b><button class="btn ghost sm" id="epn">›</button></div>'+
+        '<div class="mon-grid">'+Array.from({length:12},(_,i)=>'<button data-m="'+i+'" class="'+(y===expY&&i===expM?'cur':'')+'">'+(i+1)+'月</button>').join('')+'</div>');
+      $('epy').onclick=()=>{if(y>1900){y--;draw()}};
+      $('epn').onclick=()=>{if(y<2100){y++;draw()}};
+      $('sheet').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{expY=y;expM=+b.dataset.m;closeSheet();renderExport(box)});
+    };
+    draw();
+  };
+  $('exp-all').onclick=()=>exportCsv(c,false);
+  $('exp-mine').onclick=()=>exportCsv(c,true);
+}
+function csvCell(v){
+  const s=String(v==null?'':v);
+  return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+}
+function exportCsv(c,onlyMine){
+  const days=new Date(expY,expM+1,0).getDate();
+  let groups=c.groups;
+  if(onlyMine){
+    const mine=c.groups.filter(g=>g.mine);
+    groups=mine.length?mine:c.groups.slice(0,1);
+  }
+  if(!groups||!groups.length)return toast('没有可导出的班组');
+  const head=[expY+'年'+(expM+1)+'月'].concat(Array.from({length:days},(_,i)=>String(i+1)));
+  const rows=[head];
+  groups.forEach(g=>{
+    const row=[g.name||'未命名班组'];
+    for(let d=1;d<=days;d++){
+      const key=expY+'-'+pad(expM+1)+'-'+pad(d);
+      const s=shiftFor(c,g,key);
+      row.push(s&&s.slot&&s.slot.name?s.slot.name:'—');
+    }
+    rows.push(row);
+  });
+  const csv='\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+  const safeName=((c.name||'排班配置').replace(/[^\u4e00-\u9fa5A-Za-z0-9_-]/g,'_').replace(/^_+|_+$/g,''))||'排班配置';
+  const name=safeName+'_'+expY+'年'+(expM+1)+'月_'+(onlyMine?'本班':'全部')+'.csv';
+  const done=()=>toast('已导出「'+name+'」');
+  if(window.DaobanBridge&&window.DaobanBridge.exportFile){
+    try{window.DaobanBridge.exportFile(csv,name);done();return}catch(e){}
+  }
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  done();
 }
 
 /* ============ 配置编辑器（页面内，从上到下） ============ */
@@ -808,14 +875,14 @@ function renderHol(body,c){
   $('hol-up').onclick=async()=>{
     toast('正在联网更新…');
     try{
-      const y=viewY,ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),8000);
-      const r=await fetch('https://date.nager.at/api/v3/PublicHolidays/'+y+'/CN',{signal:ctl.signal});clearTimeout(tm);
-      if(!r.ok)throw 0;const arr=await r.json();let k=0;
+      const y=viewY;
+      const txt=await httpText('https://date.nager.at/api/v3/PublicHolidays/'+y+'/CN');
+      const arr=JSON.parse(txt);let k=0;
       arr.forEach(h=>{const d=h.date;if(d.startsWith(y+'-')&&(!c.holidays[d]||c.holidays[d].t!=='work')){c.holidays[d]={n:h.localName||h.name,t:'off'};k++}});
       touch(c);save();renderAll();toast('更新完成，新增 '+k+' 个节日');
     }catch(e){toast('联网失败，已保留现有节假日')}
   };
-  $('hol-clr').onclick=()=>{if(!confirm('清除当前配置的全部节假日标记？'))return;c.holidays={};touch(c);save();renderAll();renderSet();toast('已清除')};
+  $('hol-clr').onclick=()=>{confirmDialog('清除节假日','确定要清除当前配置的全部节假日标记吗？',()=>{c.holidays={};touch(c);save();renderAll();renderSet();toast('已清除')})};
 }
 /* ============ 分享 / 导入 ============ */
 function shareDialog(){
@@ -903,16 +970,36 @@ $('file-input').onchange=e=>{
   const r=new FileReader();r.onload=()=>{try{importConfig(JSON.parse(r.result))}catch(err){toast('文件不是有效的 JSON')}};
   r.readAsText(f);e.target.value='';
 };
+let httpSeq=0;
+// 读取网络文本：App 内优先走原生 HTTP 桥（绕过 WebView 的 file:// 跨域限制），浏览器回退 fetch
+function httpText(url){
+  return new Promise((resolve,reject)=>{
+    if(window.DaobanBridge&&window.DaobanBridge.httpGet){
+      const id=String(++httpSeq);
+      window._httpPending=window._httpPending||{};
+      const timer=setTimeout(()=>{if(window._httpPending[id]){delete window._httpPending[id];reject(new Error('请求超时'))}},15000);
+      window._httpPending[id]={
+        resolve:v=>{clearTimeout(timer);resolve(v)},
+        reject:e=>{clearTimeout(timer);reject(e)}
+      };
+      try{window.DaobanBridge.httpGet(id,url)}catch(e){clearTimeout(timer);delete window._httpPending[id];reject(e)}
+      return;
+    }
+    fetch(url).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(resolve,reject);
+  });
+}
+window.__daobanHttp=function(id,ok,text){
+  const p=window._httpPending&&window._httpPending[id];if(!p)return;
+  delete window._httpPending[id];
+  if(ok)p.resolve(text);else p.reject(new Error(text||'网络错误'));
+};
 function importFromUrl(v){
   const url=String(v||'').trim();
   if(!/^https?:\/\//i.test(url))return toast('请填写 http(s):// 开头的网络文件地址');
   toast('正在读取网络文件…');
-  fetch(url).then(r=>{
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    return r.text();
-  }).then(txt=>{
+  httpText(url).then(txt=>{
     let data;
-    try{data=JSON.parse(txt)}catch(e){return toast('文件内容不是有效的 JSON')}
+    try{data=JSON.parse(String(txt||'').replace(/^\ufeff/,'').trim())}catch(e){return toast('文件内容不是有效的 JSON')}
     importConfig(data);
   }).catch(e=>{
     toast('读取失败：'+(e&&e.message||'网络错误')+'，可下载后用「导入配置（选文件）」');
@@ -924,17 +1011,37 @@ function importFromText(v){
 }
 
 /* ============ 页面切换 ============ */
-$('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{
-  $('nav').querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');
-  document.querySelectorAll('section.view').forEach(v=>v.classList.remove('active'));
-  $('view-'+b.dataset.v).classList.add('active');
-  $('months').style.display=b.dataset.v==='cal'?'flex':'none';
-  $('gbar').style.display=b.dataset.v==='cal'?'flex':'none';
-  if(b.dataset.v==='set'){setView='hub';renderSet()}
-  if(b.dataset.v==='cal')renderCal();
-  if(b.dataset.v==='today'){renderToday()}
+function switchView(v){
+  $('nav').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x.dataset.v===v));
+  document.querySelectorAll('section.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));
+  $('months').style.display=v==='cal'?'flex':'none';
+  $('gbar').style.display=v==='cal'?'flex':'none';
+  if(v==='set'){setView='hub';renderSet()}
+  if(v==='cal')renderCal();
+  if(v==='today')renderToday();
   hideTip();window.scrollTo(0,0);
-});
+}
+$('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>switchView(b.dataset.v));
+// 原生返回键（含侧滑返回）：弹窗→编辑步骤→设置子页→设置首页→日历页，逐级返回；日历页再退出
+window.daobanBack=function(){
+  if($('mask').classList.contains('show')){closeSheet();return true}
+  const active=document.querySelector('section.view.active');
+  const view=active?active.id.replace('view-',''):'cal';
+  if(view==='set'){
+    if(setView==='edit'){
+      if(edStep===2){
+        const c=editingConfig;
+        if(c){collectDetail(c);touch(c);if(!editingIsNew)save()}
+        edStep=1;renderSet();window.scrollTo(0,0);return true;
+      }
+      setView='configs';renderSet();window.scrollTo(0,0);return true;
+    }
+    if(setView!=='hub'){setView='hub';renderSet();window.scrollTo(0,0);return true}
+    switchView('cal');return true;
+  }
+  if(view!=='cal'){switchView('cal');return true}
+  return false;
+};
 $('prev-m').onclick=()=>{viewM--;if(viewM<0){viewM=11;viewY--}renderCal()};
 $('next-m').onclick=()=>{viewM++;if(viewM>11){viewM=0;viewY++}renderCal()};
 $('m-title').onclick=openMonthPicker;
