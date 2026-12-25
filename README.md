@@ -4,7 +4,7 @@
 
 提供两种使用方式：
 
-- **Android App**：`倒班de日子-v1.0.apk`，直接安装到手机
+- **Android App**：从 GitHub Release 下载 `daoban-v1.0.apk`，直接安装到手机
 - **网页版**：用浏览器打开 `shift-assistant.html`，无需联网、无需安装
 
 ## 功能
@@ -27,9 +27,7 @@
 
 ### 手机
 
-安装 `倒班de日子-v1.0.apk` 即可。首次打开需要先在「设置 → 配置管理」里新建一套配置。
-
-也可以从 [GitHub Release](https://github.com/LiuYD007/daoban/releases/tag/v1.0) 下载安装包。
+从 [GitHub Release](https://github.com/LiuYD007/daoban/releases/tag/v1.0) 下载 `daoban-v1.0.apk` 安装即可。首次打开需要先在「设置 → 配置管理」里新建一套配置。
 
 ### 浏览器
 
@@ -85,7 +83,6 @@
 ├── shift-assistant.html          # 完整应用（HTML/CSS/JS 单文件）
 ├── shift-config-sample.json      # 分享配置示例
 ├── icon.svg / icon-512.png       # 应用图标
-├── 倒班de日子-v1.0.apk           # 已签名的 Android 安装包
 └── apk-build/                    # 手工 Android 构建工程
     └── app/src/main/
         ├── AndroidManifest.xml
